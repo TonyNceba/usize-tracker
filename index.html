@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usize Lwako – Service Tracker</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0d6efd;
+      --accent: #198754;
+      --bg-soft: #f8fafc;
+    }
+    body {
+      background: var(--bg-soft);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .stat-card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: transform 0.15s ease;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .job-card {
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      transition: box-shadow 0.2s;
+    }
+    .job-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+    .status-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.35em 0.7em;
+      border-radius: 50px;
+    }
+    .status-Pending { background: #fff3cd; color: #856404; }
+    .status-Confirmed { background: #cfe2ff; color: #084298; }
+    .status-InProgress { background: #cff4fc; color: #055160; }
+    .status-Completed { background: #d1e7dd; color: #0f5132; }
+    .status-Cancelled { background: #f8d7da; color: #842029; }
+    .img-thumb {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid #dee2e6;
+    }
+    .img-thumb:hover { border-color: var(--primary); }
+    .sidebar {
+      min-height: calc(100vh - 56px);
+      background: #fff;
+      border-right: 1px solid #e9ecef;
+    }
+    .nav-pills .nav-link {
+      border-radius: 8px;
+      color: #495057;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .nav-pills .nav-link.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .nav-pills .nav-link:hover:not(.active) {
+      background: #e9ecef;
+    }
+    .service-category {
+      cursor: pointer;
+      border-radius: 10px;
+      transition: all 0.15s;
+    }
+    .service-category:hover, .service-category.active {
+      background: #e7f1ff;
+      border-color: var(--primary) !important;
+    }
+    #imagePreviewModal .modal-body img {
+      max-width: 100%;
+      border-radius: 8px;
+    }
+    .form-section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #6c757d;
+      margin-bottom: 0.75rem;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #6c757d;
+    }
+    .empty-state i {
+      font-size: 3rem;
+      opacity: 0.4;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+    <div class="container-fluid">
+      <button class="btn btn-outline-light btn-sm d-md-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu" aria-controls="mobileMenu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a class="navbar-brand" href="#">
+        <i class="bi bi-house-heart-fill me-2"></i>Usize Lwako Tracker
+      </a>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <button class="btn btn-outline-light btn-sm" id="btnExportExcel" title="Export all records">
+          <i class="bi bi-file-earmark-excel"></i> <span class="d-none d-sm-inline">Export</span>
+        </button>
+        <button class="btn btn-light btn-sm" id="btnNewJob">
+          <i class="bi bi-plus-lg"></i> <span class="d-none d-sm-inline">New Job</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas Menu -->
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileMenu" aria-labelledby="mobileMenuLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="mobileMenuLabel">Menu</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      <ul class="nav nav-pills flex-column" id="mobileNav">
+        <li class="nav-item">
+          <a class="nav-link active" data-view="dashboard" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" data-view="jobs" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-list-task me-2"></i>All Jobs</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" data-view="new" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-plus-circle me-2"></i>New Booking</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" data-view="services" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-grid me-2"></i>Services</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" data-view="clients" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-people me-2"></i>Clients</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" data-view="notes" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-journal-text me-2"></i>Original Notes</a>
+        </li>
+        <li class="nav-item mt-3">
+          <a class="nav-link" data-view="settings" href="#" data-bs-dismiss="offcanvas"><i class="bi bi-gear me-2"></i>Settings</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar -->
+      <div class="col-md-2 sidebar p-3 d-none d-md-block">
+        <ul class="nav nav-pills flex-column" id="mainNav">
+          <li class="nav-item">
+            <a class="nav-link active" data-view="dashboard" href="#"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-view="jobs" href="#"><i class="bi bi-list-task me-2"></i>All Jobs</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-view="new" href="#"><i class="bi bi-plus-circle me-2"></i>New Booking</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-view="services" href="#"><i class="bi bi-grid me-2"></i>Services</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-view="clients" href="#"><i class="bi bi-people me-2"></i>Clients</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" data-view="notes" href="#"><i class="bi bi-journal-text me-2"></i>Original Notes</a>
+          </li>
+          <li class="nav-item mt-3">
+            <a class="nav-link" data-view="settings" href="#"><i class="bi bi-gear me-2"></i>Settings</a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Main Content -->
+      <div class="col-md-10 p-4">
+        <!-- Dashboard View -->
+        <div id="view-dashboard" class="view">
+          <h4 class="mb-4">Dashboard</h4>
+          <div class="row g-3 mb-4" id="statsRow">
+            <!-- Stats injected by JS -->
+          </div>
+          <div class="row">
+            <div class="col-lg-8">
+              <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                  <strong>Recent Jobs</strong>
+                  <a href="#" class="small" data-view="jobs">View all</a>
+                </div>
+                <div class="card-body p-0" id="recentJobs">
+                  <!-- Recent jobs list -->
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-4">
+              <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white"><strong>Quick Actions</strong></div>
+                <div class="card-body d-grid gap-2">
+                  <button class="btn btn-primary" onclick="showView('new')"><i class="bi bi-plus-lg me-1"></i> Create New Job</button>
+                  <button class="btn btn-outline-secondary" onclick="showView('jobs')"><i class="bi bi-search me-1"></i> Browse Jobs</button>
+                  <button class="btn btn-outline-success" id="btnExportExcel2"><i class="bi bi-download me-1"></i> Export Records</button>
+                </div>
+              </div>
+              <div class="card border-0 shadow-sm mt-3">
+                <div class="card-header bg-white"><strong>How it works (summary)</strong></div>
+                <div class="card-body small text-muted">
+                  <p>Client books service (next day – 4 days). Sets time & completion preference. Pays on app or cash.</p>
+                  <p>You receive request → call/WhatsApp to arrange → agent performs service → client signs off & rates.</p>
+                  <p class="mb-0">Most services done on-site; some items can be collected.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jobs List View -->
+        <div id="view-jobs" class="view d-none">
+          <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <h4 class="mb-0">All Jobs</h4>
+            <div class="d-flex gap-2 flex-wrap">
+              <input type="search" class="form-control form-control-sm" id="jobSearch" placeholder="Search name, order#, contact..." style="width:220px">
+              <select class="form-select form-select-sm" id="statusFilter" style="width:150px">
+                <option value="">All statuses</option>
+                <option>Pending</option>
+                <option>Confirmed</option>
+                <option>In Progress</option>
+                <option>Completed</option>
+                <option>Cancelled</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="showView('new')"><i class="bi bi-plus-lg"></i> New</button>
+            </div>
+          </div>
+          <div id="jobsList" class="row g-3">
+            <!-- Job cards -->
+          </div>
+        </div>
+
+        <!-- New / Edit Job Form -->
+        <div id="view-new" class="view d-none">
+          <h4 class="mb-4" id="formTitle">New Service Booking</h4>
+          <form id="jobForm" class="needs-validation" novalidate>
+            <input type="hidden" id="jobId">
+            <div class="row g-4">
+              <div class="col-lg-8">
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-body">
+                    <div class="form-section-title">Client Details</div>
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="form-label">Full Name *</label>
+                        <input type="text" class="form-control" id="clientName" required>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">Contact (Phone / WhatsApp) *</label>
+                        <input type="tel" class="form-control" id="clientContact" required placeholder="+27...">
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label">Location / Address *</label>
+                        <input type="text" class="form-control" id="location" required placeholder="Street, suburb, city">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-body">
+                    <div class="form-section-title">Service</div>
+                    <div class="row g-3">
+                      <div class="col-md-6">
+                        <label class="form-label">Category *</label>
+                        <select class="form-select" id="serviceCategory" required>
+                          <option value="">Select category...</option>
+                        </select>
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label">Service Type *</label>
+                        <select class="form-select" id="serviceType" required>
+                          <option value="">Select service...</option>
+                        </select>
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label">Special Requests / Details</label>
+                        <textarea class="form-control" id="specialRequests" rows="3" placeholder="Describe what is needed, quantity, condition, etc."></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-body">
+                    <div class="form-section-title">Schedule & Payment</div>
+                    <div class="row g-3">
+                      <div class="col-md-4">
+                        <label class="form-label">Preferred Date *</label>
+                        <input type="date" class="form-control" id="preferredDate" required>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">Preferred Time</label>
+                        <input type="time" class="form-control" id="preferredTime">
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">Est. Duration</label>
+                        <input type="text" class="form-control" id="duration" placeholder="e.g. 2 hours">
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">Payment Method</label>
+                        <select class="form-select" id="paymentMethod">
+                          <option>Cash</option>
+                          <option>App / EFT</option>
+                          <option>Other</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">Price (R)</label>
+                        <input type="number" class="form-control" id="price" min="0" step="0.01" placeholder="0.00">
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" id="status">
+                          <option>Pending</option>
+                          <option>Confirmed</option>
+                          <option>In Progress</option>
+                          <option>Completed</option>
+                          <option>Cancelled</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-body">
+                    <div class="form-section-title">Internal Notes</div>
+                    <textarea class="form-control" id="notes" rows="2" placeholder="Agent notes, materials needed, etc."></textarea>
+                  </div>
+                </div>
+
+                <!-- Images -->
+                <div class="card border-0 shadow-sm mb-3">
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <div class="form-section-title mb-0">Photos / Attachments</div>
+                      <label class="btn btn-outline-primary btn-sm mb-0">
+                        <i class="bi bi-upload"></i> Upload Images
+                        <input type="file" id="imageUpload" accept="image/*" multiple hidden>
+                      </label>
+                    </div>
+                    <div id="imagePreviewArea" class="d-flex flex-wrap gap-2">
+                      <p class="text-muted small mb-0" id="noImagesMsg">No images yet. Upload photos of the job site, before/after, receipts, etc.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-4">
+                <div class="card border-0 shadow-sm sticky-top" style="top:80px">
+                  <div class="card-body">
+                    <h6 class="card-title">Actions</h6>
+                    <div class="d-grid gap-2">
+                      <button type="submit" class="btn btn-primary" id="btnSaveJob">
+                        <i class="bi bi-check-lg"></i> Save Job
+                      </button>
+                      <button type="button" class="btn btn-success" id="btnWhatsApp">
+                        <i class="bi bi-whatsapp"></i> Send WhatsApp
+                      </button>
+                      <button type="button" class="btn btn-outline-secondary" id="btnDownloadPDF">
+                        <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                      </button>
+                      <button type="button" class="btn btn-outline-danger" id="btnDeleteJob" style="display:none">
+                        <i class="bi bi-trash"></i> Delete
+                      </button>
+                      <button type="button" class="btn btn-link text-muted" onclick="showView('jobs')">Cancel</button>
+                    </div>
+                    <hr>
+                    <div class="small text-muted">
+                      <div><strong>Order No:</strong> <span id="displayOrderNo">— (generated on save)</span></div>
+                      <div class="mt-1"><strong>Created:</strong> <span id="displayCreated">—</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Services Catalog -->
+        <div id="view-services" class="view d-none">
+          <h4 class="mb-4">Service Catalog</h4>
+          <p class="text-muted">Select a category to see available services and how they are typically executed.</p>
+          <div class="row g-3" id="servicesCatalog">
+            <!-- Injected -->
+          </div>
+        </div>
+
+        <!-- Clients -->
+        <div id="view-clients" class="view d-none">
+          <h4 class="mb-4">Clients</h4>
+          <div class="table-responsive">
+            <table class="table table-hover bg-white shadow-sm rounded">
+              <thead class="table-light">
+                <tr>
+                  <th>Name</th>
+                  <th>Contact</th>
+                  <th>Jobs</th>
+                  <th>Total Spent (R)</th>
+                  <th>Last Job</th>
+                </tr>
+              </thead>
+              <tbody id="clientsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Original Notes -->
+        <div id="view-notes" class="view d-none">
+          <h4 class="mb-3">Original Planning Notes</h4>
+          <p class="text-muted">Scanned pages from the notebook describing Usize Lwako App concept, services, pricing approach and execution flow.</p>
+          <div class="row g-3" id="notesGallery">
+            <div class="col-md-6">
+              <div class="card">
+                <img src="notes_page-1.jpg" class="card-img-top" alt="Notes page 1" style="cursor:pointer" onclick="openImageModal(this.src)">
+                <div class="card-body py-2"><small class="text-muted">Page 1 – Concept & How it works</small></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <img src="notes_page-2.jpg" class="card-img-top" alt="Notes page 2" style="cursor:pointer" onclick="openImageModal(this.src)">
+                <div class="card-body py-2"><small class="text-muted">Page 2 – Services list & Commands</small></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <img src="notes_page-3.jpg" class="card-img-top" alt="Notes page 3" style="cursor:pointer" onclick="openImageModal(this.src)">
+                <div class="card-body py-2"><small class="text-muted">Page 3 – Order number, PDF & Spreadsheet</small></div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card">
+                <img src="notes_page-4.jpg" class="card-img-top" alt="Notes page 4" style="cursor:pointer" onclick="openImageModal(this.src)">
+                <div class="card-body py-2"><small class="text-muted">Page 4 – How services are executed</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div id="view-settings" class="view d-none">
+          <h4 class="mb-4">Settings</h4>
+          <div class="card border-0 shadow-sm" style="max-width:500px">
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label">WhatsApp Business Number (for Send button)</label>
+                <input type="tel" class="form-control" id="waNumber" placeholder="27821234567 (no + or spaces)">
+                <div class="form-text">Used when "Send WhatsApp" is clicked. Leave empty to open WhatsApp without a pre-selected number.</div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Business Name</label>
+                <input type="text" class="form-control" id="bizName" value="Usize Lwako">
+              </div>
+              <button class="btn btn-primary" id="btnSaveSettings">Save Settings</button>
+              <hr>
+              <div class="alert alert-warning small">
+                <strong>Data storage:</strong> All jobs and images are stored locally in your browser (IndexedDB). Clearing browser data will erase them. Use Export Excel regularly as backup.
+              </div>
+              <button class="btn btn-outline-danger btn-sm" id="btnClearAllData">Clear All Local Data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Modal -->
+  <div class="modal fade" id="imagePreviewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Image Preview</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img id="modalImage" src="" alt="Preview">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Job Detail Modal (quick view) -->
+  <div class="modal fade" id="jobDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="detailTitle">Job Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="detailBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="btnEditFromDetail">Edit</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    // ========== Service Catalog Data (from notebook) ==========
+    const SERVICE_CATALOG = {
+      "Washing": {
+        services: [
+          "Clothes washing (per basket)",
+          "Blankets washing (per blanket)",
+          "Carpets & Sofas washing (per carpet)",
+          "Tekkie / Shoe cleaning (per pair)",
+          "Car wash (per car)",
+          "Telkie wash"
+        ],
+        execution: "Client can choose: collect items, drop-off, or in-house service. We use our own materials for in-house work.",
+        pricingNote: "Clothes charged per Basket • Blankets per Blanket • Carpet per Carpet • Tekkie per Tekkie • Car per Car"
+      },
+      "Gardening": {
+        services: [
+          "Grass cutting (per size)",
+          "Yard cleaning (per size)",
+          "Rubble / Weed removal (per size)",
+          "Cable removal",
+          "Flower selling & planting"
+        ],
+        execution: "Agent goes to the client's location to perform the work.",
+        pricingNote: "Grass cutting, yard clearing and rubble removal charged per size of area."
+      },
+      "House Maintenance": {
+        services: [
+          "House cleaning / Spring cleaning",
+          "Furniture rearranging & moving",
+          "Painting",
+          "Window washing",
+          "Door installation",
+          "Minor electrical fixes (heaters, stoves, iron, fridge, etc.)"
+        ],
+        execution: "After order is made and date set, worker is sent on the arranged time.",
+        pricingNote: "Quoted per job / scope."
+      },
+      "Special Services (Events)": {
+        services: [
+          "Trisobeng / Cow slaughtering & full event support (weddings, funerals)",
+          "Arrival of cow, slaughter, cutting meat, building fire, preparing pots, cooking, clean-up"
+        ],
+        execution: "Full event support available for weddings, funerals and other occasions.",
+        pricingNote: "Quoted according to event size and requirements."
+      },
+      "Plumbing": {
+        services: ["Plumbing repairs", "Water-related services"],
+        execution: "Agent attends to the location after confirmation.",
+        pricingNote: "Quoted per job."
+      },
+      "Electricity": {
+        services: ["Electricity repairs & minor fixes"],
+        execution: "Agent attends after order confirmation.",
+        pricingNote: "Quoted per job."
+      },
+      "Baby Care": {
+        services: [
+          "Baby sitting",
+          "After care / Morning & after-school care",
+          "School drop-off & pick-up",
+          "Homework help",
+          "Cooking & feeding the child",
+          "Washing & ironing for the child",
+          "Weekend & night baby sitting",
+          "General children help services"
+        ],
+        execution: "After order received: call to confirm, introduce agent to client, send agent on requested date.",
+        pricingNote: "Quoted according to hours / package."
+      },
+      "Thuma Mina": {
+        services: [
+          "Send water / errands",
+          "Drop-offs & pick-ups",
+          "Make payments on behalf of client",
+          "Shop runs, school, clinic, document pick-ups",
+          "Any location errands for elderly or busy people"
+        ],
+        execution: "On receipt of order: call to confirm details, collect cash if needed for purchases or collect items that need collection.",
+        pricingNote: "Charged per trip / task."
+      },
+      "Request IT": {
+        services: [
+          "Laptop / Computer / Printer setup, maintenance, updates & repairs",
+          "Software installation, updates & upgrades",
+          "New device setup (including TV channels on computers)",
+          "General device help"
+        ],
+        execution: "Client brings the device to us for the required service.",
+        pricingNote: "Quoted per device / service."
+      }
+    };
+
+    // ========== IndexedDB Setup ==========
+    const DB_NAME = 'UsizeTrackerDB';
+    const DB_VERSION = 1;
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          db = request.result;
+          resolve(db);
+        };
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('jobs')) {
+            const store = database.createObjectStore('jobs', { keyPath: 'id' });
+            store.createIndex('orderNo', 'orderNo', { unique: true });
+            store.createIndex('status', 'status', { unique: false });
+            store.createIndex('createdAt', 'createdAt', { unique: false });
+          }
+          if (!database.objectStoreNames.contains('images')) {
+            database.createObjectStore('images', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('settings')) {
+            database.createObjectStore('settings', { keyPath: 'key' });
+          }
+        };
+      });
+    }
+
+    async function getAllJobs() {
+      const tx = db.transaction('jobs', 'readonly');
+      const store = tx.objectStore('jobs');
+      return new Promise((res, rej) => {
+        const req = store.getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function getJob(id) {
+      const tx = db.transaction('jobs', 'readonly');
+      return new Promise((res, rej) => {
+        const req = tx.objectStore('jobs').get(id);
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function saveJob(job) {
+      const tx = db.transaction('jobs', 'readwrite');
+      return new Promise((res, rej) => {
+        const req = tx.objectStore('jobs').put(job);
+        req.onsuccess = () => res(job);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function deleteJob(id) {
+      // Also delete associated images
+      const job = await getJob(id);
+      if (job && job.imageIds) {
+        const txImg = db.transaction('images', 'readwrite');
+        for (const imgId of job.imageIds) {
+          txImg.objectStore('images').delete(imgId);
+        }
+      }
+      const tx = db.transaction('jobs', 'readwrite');
+      return new Promise((res, rej) => {
+        const req = tx.objectStore('jobs').delete(id);
+        req.onsuccess = () => res();
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function saveImage(blob, name, jobId) {
+      const id = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const record = { id, jobId, name, blob, createdAt: new Date().toISOString() };
+      const tx = db.transaction('images', 'readwrite');
+      return new Promise((res, rej) => {
+        const req = tx.objectStore('images').put(record);
+        req.onsuccess = () => res(record);
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function getImagesForJob(jobId) {
+      const tx = db.transaction('images', 'readonly');
+      const store = tx.objectStore('images');
+      return new Promise((res, rej) => {
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const all = req.result || [];
+          res(all.filter(i => i.jobId === jobId));
+        };
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function deleteImage(id) {
+      const tx = db.transaction('images', 'readwrite');
+      return new Promise((res, rej) => {
+        const req = tx.objectStore('images').delete(id);
+        req.onsuccess = () => res();
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    async function getSetting(key, defaultVal = null) {
+      const tx = db.transaction('settings', 'readonly');
+      return new Promise((res) => {
+        const req = tx.objectStore('settings').get(key);
+        req.onsuccess = () => res(req.result ? req.result.value : defaultVal);
+        req.onerror = () => res(defaultVal);
+      });
+    }
+
+    async function setSetting(key, value) {
+      const tx = db.transaction('settings', 'readwrite');
+      return new Promise((res, rej) => {
+        const req = tx.objectStore('settings').put({ key, value });
+        req.onsuccess = () => res();
+        req.onerror = () => rej(req.error);
+      });
+    }
+
+    // ========== Helpers ==========
+    function generateOrderNo(date = new Date()) {
+      const pad = (n) => String(n).padStart(2, '0');
+      const d = pad(date.getDate());
+      const m = pad(date.getMonth() + 1);
+      const y = String(date.getFullYear()).slice(-2);
+      const h = pad(date.getHours());
+      const min = pad(date.getMinutes());
+      // Matches spirit of example: 1311261450 → DDMMYYHHMM
+      return `${d}${m}${y}${h}${min}`;
+    }
+
+    function uid() {
+      return 'job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) +
+        ' ' + d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function statusClass(s) {
+      return 'status-' + (s || 'Pending').replace(/\s/g, '');
+    }
+
+    // ========== UI Navigation ==========
+    function showView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.add('d-none'));
+      const el = document.getElementById('view-' + name);
+      if (el) el.classList.remove('d-none');
+      document.querySelectorAll('#mainNav .nav-link').forEach(a => {
+        a.classList.toggle('active', a.dataset.view === name);
+      });
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'jobs') renderJobsList();
+      if (name === 'services') renderServicesCatalog();
+      if (name === 'clients') renderClients();
+      if (name === 'new') {
+        // reset form if not editing
+        if (!document.getElementById('jobId').value) resetForm();
+      }
+      if (name === 'settings') loadSettingsForm();
+    }
+
+    document.querySelectorAll('[data-view]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        showView(el.dataset.view);
+      });
+    });
+
+    // Keep mobile + desktop nav active states in sync
+    const _origShowView = showView;
+    showView = function(name) {
+      _origShowView(name);
+      document.querySelectorAll('#mobileNav .nav-link, #mainNav .nav-link').forEach(a => {
+        a.classList.toggle('active', a.dataset.view === name);
+      });
+    };
+
+    document.getElementById('btnNewJob').addEventListener('click', () => {
+      resetForm();
+      showView('new');
+    });
+
+    // ========== Form Logic ==========
+    function populateCategories() {
+      const sel = document.getElementById('serviceCategory');
+      sel.innerHTML = '<option value="">Select category...</option>';
+      Object.keys(SERVICE_CATALOG).forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        sel.appendChild(opt);
+      });
+    }
+
+    document.getElementById('serviceCategory').addEventListener('change', function () {
+      const cat = this.value;
+      const typeSel = document.getElementById('serviceType');
+      typeSel.innerHTML = '<option value="">Select service...</option>';
+      if (cat && SERVICE_CATALOG[cat]) {
+        SERVICE_CATALOG[cat].services.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.textContent = s;
+          typeSel.appendChild(opt);
+        });
+      }
+    });
+
+    let pendingImages = []; // {file, previewUrl} for new uploads before save
+
+    function resetForm() {
+      document.getElementById('jobForm').reset();
+      document.getElementById('jobId').value = '';
+      document.getElementById('formTitle').textContent = 'New Service Booking';
+      document.getElementById('displayOrderNo').textContent = '— (generated on save)';
+      document.getElementById('displayCreated').textContent = '—';
+      document.getElementById('btnDeleteJob').style.display = 'none';
+      document.getElementById('status').value = 'Pending';
+      document.getElementById('serviceType').innerHTML = '<option value="">Select service...</option>';
+      pendingImages = [];
+      renderImagePreviews([]);
+      // set default preferred date to tomorrow
+      const tom = new Date();
+      tom.setDate(tom.getDate() + 1);
+      document.getElementById('preferredDate').value = tom.toISOString().slice(0, 10);
+    }
+
+    async function loadJobIntoForm(id) {
+      const job = await getJob(id);
+      if (!job) return;
+      document.getElementById('jobId').value = job.id;
+      document.getElementById('formTitle').textContent = 'Edit Job – ' + job.orderNo;
+      document.getElementById('clientName').value = job.clientName || '';
+      document.getElementById('clientContact').value = job.clientContact || '';
+      document.getElementById('location').value = job.location || '';
+      document.getElementById('serviceCategory').value = job.serviceCategory || '';
+      // trigger change to populate types
+      document.getElementById('serviceCategory').dispatchEvent(new Event('change'));
+      setTimeout(() => {
+        document.getElementById('serviceType').value = job.serviceType || '';
+      }, 50);
+      document.getElementById('specialRequests').value = job.specialRequests || '';
+      document.getElementById('preferredDate').value = job.preferredDate || '';
+      document.getElementById('preferredTime').value = job.preferredTime || '';
+      document.getElementById('duration').value = job.duration || '';
+      document.getElementById('paymentMethod').value = job.paymentMethod || 'Cash';
+      document.getElementById('price').value = job.price || '';
+      document.getElementById('status').value = job.status || 'Pending';
+      document.getElementById('notes').value = job.notes || '';
+      document.getElementById('displayOrderNo').textContent = job.orderNo;
+      document.getElementById('displayCreated').textContent = formatDate(job.createdAt);
+      document.getElementById('btnDeleteJob').style.display = 'block';
+
+      const imgs = await getImagesForJob(job.id);
+      pendingImages = [];
+      renderImagePreviews(imgs);
+      showView('new');
+    }
+
+    function renderImagePreviews(existingImages = []) {
+      const area = document.getElementById('imagePreviewArea');
+      area.innerHTML = '';
+      const hasAny = existingImages.length > 0 || pendingImages.length > 0;
+      if (!hasAny) {
+        area.innerHTML = '<p class="text-muted small mb-0" id="noImagesMsg">No images yet. Upload photos of the job site, before/after, receipts, etc.</p>';
+        return;
+      }
+
+      existingImages.forEach(img => {
+        const url = URL.createObjectURL(img.blob);
+        const wrap = document.createElement('div');
+        wrap.className = 'position-relative';
+        wrap.innerHTML = `
+          <img src="${url}" class="img-thumb" title="${img.name}" onclick="openImageModal('${url}')">
+          <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0" style="width:22px;height:22px;line-height:1;font-size:12px;border-radius:50%"
+            onclick="removeExistingImage('${img.id}')" title="Remove">&times;</button>`;
+        area.appendChild(wrap);
+      });
+
+      pendingImages.forEach((p, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'position-relative';
+        wrap.innerHTML = `
+          <img src="${p.previewUrl}" class="img-thumb" title="${p.file.name}" onclick="openImageModal('${p.previewUrl}')">
+          <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0" style="width:22px;height:22px;line-height:1;font-size:12px;border-radius:50%"
+            onclick="removePendingImage(${idx})" title="Remove">&times;</button>`;
+        area.appendChild(wrap);
+      });
+    }
+
+    window.removePendingImage = function (idx) {
+      URL.revokeObjectURL(pendingImages[idx].previewUrl);
+      pendingImages.splice(idx, 1);
+      renderImagePreviewsFromState();
+    };
+
+    window.removeExistingImage = async function (imgId) {
+      if (!confirm('Remove this image?')) return;
+      await deleteImage(imgId);
+      const jobId = document.getElementById('jobId').value;
+      if (jobId) {
+        const job = await getJob(jobId);
+        if (job && job.imageIds) {
+          job.imageIds = job.imageIds.filter(id => id !== imgId);
+          await saveJob(job);
+        }
+      }
+      const imgs = jobId ? await getImagesForJob(jobId) : [];
+      renderImagePreviews(imgs);
+    };
+
+    async function renderImagePreviewsFromState() {
+      const jobId = document.getElementById('jobId').value;
+      const existing = jobId ? await getImagesForJob(jobId) : [];
+      renderImagePreviews(existing);
+    }
+
+    document.getElementById('imageUpload').addEventListener('change', function (e) {
+      const files = Array.from(e.target.files || []);
+      files.forEach(file => {
+        if (!file.type.startsWith('image/')) return;
+        const previewUrl = URL.createObjectURL(file);
+        pendingImages.push({ file, previewUrl });
+      });
+      renderImagePreviewsFromState();
+      this.value = '';
+    });
+
+    // ========== Save Job ==========
+    document.getElementById('jobForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!this.checkValidity()) {
+        this.classList.add('was-validated');
+        return;
+      }
+
+      const existingId = document.getElementById('jobId').value;
+      let job;
+      if (existingId) {
+        job = await getJob(existingId);
+      } else {
+        job = {
+          id: uid(),
+          orderNo: generateOrderNo(),
+          createdAt: new Date().toISOString(),
+          imageIds: []
+        };
+      }
+
+      job.clientName = document.getElementById('clientName').value.trim();
+      job.clientContact = document.getElementById('clientContact').value.trim();
+      job.location = document.getElementById('location').value.trim();
+      job.serviceCategory = document.getElementById('serviceCategory').value;
+      job.serviceType = document.getElementById('serviceType').value;
+      job.specialRequests = document.getElementById('specialRequests').value.trim();
+      job.preferredDate = document.getElementById('preferredDate').value;
+      job.preferredTime = document.getElementById('preferredTime').value;
+      job.duration = document.getElementById('duration').value.trim();
+      job.paymentMethod = document.getElementById('paymentMethod').value;
+      job.price = parseFloat(document.getElementById('price').value) || 0;
+      job.status = document.getElementById('status').value;
+      job.notes = document.getElementById('notes').value.trim();
+      job.updatedAt = new Date().toISOString();
+
+      // Save pending images
+      for (const p of pendingImages) {
+        const saved = await saveImage(p.file, p.file.name, job.id);
+        if (!job.imageIds) job.imageIds = [];
+        job.imageIds.push(saved.id);
+        URL.revokeObjectURL(p.previewUrl);
+      }
+      pendingImages = [];
+
+      await saveJob(job);
+
+      document.getElementById('jobId').value = job.id;
+      document.getElementById('displayOrderNo').textContent = job.orderNo;
+      document.getElementById('displayCreated').textContent = formatDate(job.createdAt);
+      document.getElementById('formTitle').textContent = 'Edit Job – ' + job.orderNo;
+      document.getElementById('btnDeleteJob').style.display = 'block';
+
+      // Refresh previews
+      const imgs = await getImagesForJob(job.id);
+      renderImagePreviews(imgs);
+
+      alert('Job saved successfully!\nOrder No: ' + job.orderNo);
+    });
+
+    document.getElementById('btnDeleteJob').addEventListener('click', async () => {
+      const id = document.getElementById('jobId').value;
+      if (!id || !confirm('Delete this job and all its images? This cannot be undone.')) return;
+      await deleteJob(id);
+      resetForm();
+      showView('jobs');
+    });
+
+    // ========== WhatsApp ==========
+    document.getElementById('btnWhatsApp').addEventListener('click', async () => {
+      const name = document.getElementById('clientName').value.trim();
+      const contact = document.getElementById('clientContact').value.trim();
+      const cat = document.getElementById('serviceCategory').value;
+      const type = document.getElementById('serviceType').value;
+      const loc = document.getElementById('location').value.trim();
+      const date = document.getElementById('preferredDate').value;
+      const time = document.getElementById('preferredTime').value;
+      const price = document.getElementById('price').value;
+      const special = document.getElementById('specialRequests').value.trim();
+      let orderNo = document.getElementById('displayOrderNo').textContent;
+      if (orderNo.startsWith('—')) orderNo = generateOrderNo();
+
+      const biz = await getSetting('bizName', 'Usize Lwako');
+      let msg = `*${biz} – Service Request*\n`;
+      msg += `Order No: *${orderNo}*\n`;
+      msg += `Client: ${name}\n`;
+      msg += `Contact: ${contact}\n`;
+      msg += `Service: ${cat} → ${type}\n`;
+      msg += `Location: ${loc}\n`;
+      msg += `Preferred: ${date} ${time || ''}\n`;
+      if (price) msg += `Price: R${price}\n`;
+      if (special) msg += `Notes: ${special}\n`;
+      msg += `\nPlease confirm receipt of this request.`;
+
+      const waNum = await getSetting('waNumber', '');
+      const encoded = encodeURIComponent(msg);
+      const url = waNum
+        ? `https://wa.me/${waNum.replace(/\D/g, '')}?text=${encoded}`
+        : `https://wa.me/?text=${encoded}`;
+      window.open(url, '_blank');
+    });
+
+    // ========== PDF ==========
+    document.getElementById('btnDownloadPDF').addEventListener('click', async () => {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const biz = await getSetting('bizName', 'Usize Lwako');
+      let orderNo = document.getElementById('displayOrderNo').textContent;
+      if (orderNo.startsWith('—')) orderNo = generateOrderNo();
+
+      const name = document.getElementById('clientName').value.trim() || '—';
+      const contact = document.getElementById('clientContact').value.trim() || '—';
+      const loc = document.getElementById('location').value.trim() || '—';
+      const cat = document.getElementById('serviceCategory').value || '—';
+      const type = document.getElementById('serviceType').value || '—';
+      const date = document.getElementById('preferredDate').value || '—';
+      const time = document.getElementById('preferredTime').value || '';
+      const duration = document.getElementById('duration').value || '—';
+      const price = document.getElementById('price').value || '0';
+      const special = document.getElementById('specialRequests').value || '';
+      const notes = document.getElementById('notes').value || '';
+      const payment = document.getElementById('paymentMethod').value;
+      const status = document.getElementById('status').value;
+      const created = document.getElementById('displayCreated').textContent;
+
+      // Header
+      doc.setFontSize(18);
+      doc.setFont(undefined, 'bold');
+      doc.text(biz, 20, 20);
+      doc.setFontSize(12);
+      doc.setFont(undefined, 'normal');
+      doc.text('Service Order Confirmation', 20, 28);
+      doc.setDrawColor(13, 110, 253);
+      doc.setLineWidth(0.5);
+      doc.line(20, 32, 190, 32);
+
+      let y = 42;
+      doc.setFontSize(11);
+      doc.setFont(undefined, 'bold');
+      doc.text('Order Number:', 20, y);
+      doc.setFont(undefined, 'normal');
+      doc.text(orderNo, 70, y);
+
+      y += 8;
+      doc.setFont(undefined, 'bold');
+      doc.text('Date Created:', 20, y);
+      doc.setFont(undefined, 'normal');
+      doc.text(created === '—' ? new Date().toLocaleString('en-ZA') : created, 70, y);
+
+      y += 8;
+      doc.setFont(undefined, 'bold');
+      doc.text('Status:', 20, y);
+      doc.setFont(undefined, 'normal');
+      doc.text(status, 70, y);
+
+      y += 12;
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(12);
+      doc.text('Client Information', 20, y);
+      doc.setFontSize(11);
+      y += 7;
+      doc.setFont(undefined, 'normal');
+      doc.text(`Name: ${name}`, 20, y);
+      y += 6;
+      doc.text(`Contact: ${contact}`, 20, y);
+      y += 6;
+      doc.text(`Location: ${loc}`, 20, y);
+
+      y += 12;
+      doc.setFont(undefined, 'bold');
+      doc.setFontSize(12);
+      doc.text('Service Details', 20, y);
+      doc.setFontSize(11);
+      y += 7;
+      doc.setFont(undefined, 'normal');
+      doc.text(`Category: ${cat}`, 20, y);
+      y += 6;
+      doc.text(`Service: ${type}`, 20, y);
+      y += 6;
+      doc.text(`Preferred Date/Time: ${date} ${time}`, 20, y);
+      y += 6;
+      doc.text(`Estimated Duration: ${duration}`, 20, y);
+      y += 6;
+      doc.text(`Payment: ${payment}`, 20, y);
+      y += 6;
+      doc.text(`Price: R ${price}`, 20, y);
+
+      if (special) {
+        y += 10;
+        doc.setFont(undefined, 'bold');
+        doc.text('Special Requests / Notes:', 20, y);
+        y += 6;
+        doc.setFont(undefined, 'normal');
+        const lines = doc.splitTextToSize(special, 170);
+        doc.text(lines, 20, y);
+        y += lines.length * 5 + 4;
+      }
+
+      // Execution note from catalog
+      if (SERVICE_CATALOG[cat]) {
+        y += 6;
+        doc.setFont(undefined, 'bold');
+        doc.text('How this service is executed:', 20, y);
+        y += 6;
+        doc.setFont(undefined, 'normal');
+        const execLines = doc.splitTextToSize(SERVICE_CATALOG[cat].execution, 170);
+        doc.text(execLines, 20, y);
+        y += execLines.length * 5 + 2;
+        if (SERVICE_CATALOG[cat].pricingNote) {
+          const priceLines = doc.splitTextToSize('Pricing note: ' + SERVICE_CATALOG[cat].pricingNote, 170);
+          doc.text(priceLines, 20, y);
+        }
+      }
+
+      y = Math.max(y + 15, 250);
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text('Thank you for choosing ' + biz + '. We will contact you to confirm the appointment.', 20, y);
+      doc.text('This document was generated from the Usize Lwako Tracker.', 20, y + 5);
+
+      doc.save(`Usize_Order_${orderNo}.pdf`);
+    });
+
+    // ========== Dashboard & Lists ==========
+    async function renderDashboard() {
+      const jobs = await getAllJobs();
+      const counts = { Pending: 0, Confirmed: 0, 'In Progress': 0, Completed: 0, Cancelled: 0 };
+      let totalRevenue = 0;
+      jobs.forEach(j => {
+        counts[j.status] = (counts[j.status] || 0) + 1;
+        if (j.status === 'Completed') totalRevenue += (j.price || 0);
+      });
+
+      const statsRow = document.getElementById('statsRow');
+      statsRow.innerHTML = `
+        <div class="col-6 col-md-4 col-xl">
+          <div class="card stat-card bg-white">
+            <div class="card-body">
+              <div class="text-muted small">Total Jobs</div>
+              <div class="fs-3 fw-bold">${jobs.length}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="card stat-card bg-white">
+            <div class="card-body">
+              <div class="text-muted small">Pending</div>
+              <div class="fs-3 fw-bold text-warning">${counts.Pending || 0}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="card stat-card bg-white">
+            <div class="card-body">
+              <div class="text-muted small">In Progress</div>
+              <div class="fs-3 fw-bold text-info">${counts['In Progress'] || 0}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="card stat-card bg-white">
+            <div class="card-body">
+              <div class="text-muted small">Completed</div>
+              <div class="fs-3 fw-bold text-success">${counts.Completed || 0}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+          <div class="card stat-card bg-white">
+            <div class="card-body">
+              <div class="text-muted small">Revenue (Completed)</div>
+              <div class="fs-3 fw-bold">R ${totalRevenue.toFixed(0)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Recent
+      const recent = jobs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 6);
+      const container = document.getElementById('recentJobs');
+      if (recent.length === 0) {
+        container.innerHTML = '<div class="empty-state p-4"><i class="bi bi-inbox"></i><p class="mt-2 mb-0">No jobs yet. Create your first booking!</p></div>';
+        return;
+      }
+      container.innerHTML = recent.map(j => `
+        <div class="d-flex align-items-center border-bottom p-3 job-row" style="cursor:pointer" onclick="loadJobIntoForm('${j.id}')">
+          <div class="flex-grow-1">
+            <div class="fw-semibold">${j.clientName}</div>
+            <div class="small text-muted">${j.serviceCategory} · ${j.serviceType}</div>
+            <div class="small text-muted">#${j.orderNo} · ${formatDate(j.createdAt)}</div>
+          </div>
+          <span class="status-badge ${statusClass(j.status)}">${j.status}</span>
+        </div>
+      `).join('');
+    }
+
+    async function renderJobsList() {
+      let jobs = await getAllJobs();
+      const q = (document.getElementById('jobSearch').value || '').toLowerCase();
+      const statusF = document.getElementById('statusFilter').value;
+
+      if (q) {
+        jobs = jobs.filter(j =>
+          (j.clientName || '').toLowerCase().includes(q) ||
+          (j.orderNo || '').toLowerCase().includes(q) ||
+          (j.clientContact || '').toLowerCase().includes(q) ||
+          (j.serviceType || '').toLowerCase().includes(q) ||
+          (j.location || '').toLowerCase().includes(q)
+        );
+      }
+      if (statusF) jobs = jobs.filter(j => j.status === statusF);
+
+      jobs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      const list = document.getElementById('jobsList');
+      if (jobs.length === 0) {
+        list.innerHTML = `<div class="col-12"><div class="empty-state"><i class="bi bi-inbox"></i><p class="mt-2">No matching jobs found.</p></div></div>`;
+        return;
+      }
+
+      list.innerHTML = jobs.map(j => `
+        <div class="col-md-6 col-xl-4">
+          <div class="card job-card h-100 shadow-sm border-0">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h6 class="mb-0">${j.clientName}</h6>
+                  <small class="text-muted">#${j.orderNo}</small>
+                </div>
+                <span class="status-badge ${statusClass(j.status)}">${j.status}</span>
+              </div>
+              <p class="mb-1 small"><i class="bi bi-tag me-1"></i>${j.serviceCategory} → ${j.serviceType}</p>
+              <p class="mb-1 small"><i class="bi bi-geo-alt me-1"></i>${j.location || '—'}</p>
+              <p class="mb-1 small"><i class="bi bi-calendar me-1"></i>${j.preferredDate || '—'} ${j.preferredTime || ''}</p>
+              <p class="mb-0 small"><i class="bi bi-cash me-1"></i>R ${j.price || 0} · ${j.paymentMethod || ''}</p>
+            </div>
+            <div class="card-footer bg-white border-0 pt-0 d-flex gap-2">
+              <button class="btn btn-sm btn-outline-primary flex-fill" onclick="loadJobIntoForm('${j.id}')">Open</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="quickViewJob('${j.id}')">Details</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('jobSearch').addEventListener('input', renderJobsList);
+    document.getElementById('statusFilter').addEventListener('change', renderJobsList);
+
+    window.quickViewJob = async function (id) {
+      const j = await getJob(id);
+      if (!j) return;
+      const imgs = await getImagesForJob(id);
+      let imgHtml = '';
+      if (imgs.length) {
+        imgHtml = '<div class="d-flex flex-wrap gap-2 mt-2">' +
+          imgs.map(i => {
+            const url = URL.createObjectURL(i.blob);
+            return `<img src="${url}" class="img-thumb" onclick="openImageModal('${url}')">`;
+          }).join('') + '</div>';
+      }
+      document.getElementById('detailTitle').textContent = j.orderNo + ' – ' + j.clientName;
+      document.getElementById('detailBody').innerHTML = `
+        <div class="row">
+          <div class="col-md-6">
+            <p><strong>Status:</strong> <span class="status-badge ${statusClass(j.status)}">${j.status}</span></p>
+            <p><strong>Contact:</strong> ${j.clientContact || '—'}</p>
+            <p><strong>Location:</strong> ${j.location || '—'}</p>
+            <p><strong>Service:</strong> ${j.serviceCategory} → ${j.serviceType}</p>
+          </div>
+          <div class="col-md-6">
+            <p><strong>Preferred:</strong> ${j.preferredDate || '—'} ${j.preferredTime || ''}</p>
+            <p><strong>Duration:</strong> ${j.duration || '—'}</p>
+            <p><strong>Price:</strong> R ${j.price || 0} (${j.paymentMethod || '—'})</p>
+            <p><strong>Created:</strong> ${formatDate(j.createdAt)}</p>
+          </div>
+        </div>
+        ${j.specialRequests ? `<p><strong>Special Requests:</strong><br>${j.specialRequests}</p>` : ''}
+        ${j.notes ? `<p><strong>Internal Notes:</strong><br>${j.notes}</p>` : ''}
+        ${imgHtml}
+      `;
+      document.getElementById('btnEditFromDetail').onclick = () => {
+        bootstrap.Modal.getInstance(document.getElementById('jobDetailModal')).hide();
+        loadJobIntoForm(id);
+      };
+      new bootstrap.Modal(document.getElementById('jobDetailModal')).show();
+    };
+
+    function renderServicesCatalog() {
+      const container = document.getElementById('servicesCatalog');
+      container.innerHTML = Object.entries(SERVICE_CATALOG).map(([cat, data]) => `
+        <div class="col-md-6 col-xl-4">
+          <div class="card h-100 border-0 shadow-sm service-category">
+            <div class="card-body">
+              <h5 class="card-title">${cat}</h5>
+              <ul class="small mb-3">
+                ${data.services.map(s => `<li>${s}</li>`).join('')}
+              </ul>
+              <p class="small text-muted mb-1"><strong>Execution:</strong> ${data.execution}</p>
+              <p class="small text-muted mb-0"><strong>Pricing:</strong> ${data.pricingNote}</p>
+            </div>
+            <div class="card-footer bg-white border-0">
+              <button class="btn btn-sm btn-primary" onclick="startNewWithCategory('${cat}')">Book this category</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.startNewWithCategory = function (cat) {
+      resetForm();
+      document.getElementById('serviceCategory').value = cat;
+      document.getElementById('serviceCategory').dispatchEvent(new Event('change'));
+      showView('new');
+    };
+
+    async function renderClients() {
+      const jobs = await getAllJobs();
+      const map = {};
+      jobs.forEach(j => {
+        const key = (j.clientName || 'Unknown').toLowerCase() + '|' + (j.clientContact || '');
+        if (!map[key]) {
+          map[key] = {
+            name: j.clientName || 'Unknown',
+            contact: j.clientContact || '—',
+            count: 0,
+            spent: 0,
+            last: j.createdAt
+          };
+        }
+        map[key].count++;
+        if (j.status === 'Completed') map[key].spent += (j.price || 0);
+        if (new Date(j.createdAt) > new Date(map[key].last)) map[key].last = j.createdAt;
+      });
+      const clients = Object.values(map).sort((a, b) => b.count - a.count);
+      const tbody = document.getElementById('clientsTableBody');
+      if (clients.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No clients yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = clients.map(c => `
+        <tr>
+          <td>${c.name}</td>
+          <td>${c.contact}</td>
+          <td>${c.count}</td>
+          <td>R ${c.spent.toFixed(0)}</td>
+          <td>${formatDate(c.last)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ========== Export Excel ==========
+    async function exportExcel() {
+      const jobs = await getAllJobs();
+      if (jobs.length === 0) {
+        alert('No jobs to export.');
+        return;
+      }
+      const rows = jobs.map(j => ({
+        'Order No': j.orderNo,
+        'Created': formatDate(j.createdAt),
+        'Client Name': j.clientName,
+        'Contact': j.clientContact,
+        'Location': j.location,
+        'Category': j.serviceCategory,
+        'Service': j.serviceType,
+        'Preferred Date': j.preferredDate,
+        'Preferred Time': j.preferredTime,
+        'Duration': j.duration,
+        'Payment': j.paymentMethod,
+        'Price (R)': j.price,
+        'Status': j.status,
+        'Special Requests': j.specialRequests,
+        'Notes': j.notes
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Jobs');
+      XLSX.writeFile(wb, `Usize_Jobs_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
+    document.getElementById('btnExportExcel2').addEventListener('click', exportExcel);
+
+    // ========== Settings ==========
+    async function loadSettingsForm() {
+      document.getElementById('waNumber').value = await getSetting('waNumber', '') || '';
+      document.getElementById('bizName').value = await getSetting('bizName', 'Usize Lwako') || 'Usize Lwako';
+    }
+
+    document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+      await setSetting('waNumber', document.getElementById('waNumber').value.trim());
+      await setSetting('bizName', document.getElementById('bizName').value.trim() || 'Usize Lwako');
+      alert('Settings saved.');
+    });
+
+    document.getElementById('btnClearAllData').addEventListener('click', async () => {
+      if (!confirm('This will permanently delete ALL jobs, images and settings stored in this browser. Continue?')) return;
+      if (!confirm('Are you absolutely sure? There is no recovery.')) return;
+      indexedDB.deleteDatabase(DB_NAME);
+      location.reload();
+    });
+
+    // ========== Image Modal ==========
+    window.openImageModal = function (src) {
+      document.getElementById('modalImage').src = src;
+      new bootstrap.Modal(document.getElementById('imagePreviewModal')).show();
+    };
+
+    // ========== Init ==========
+    (async function init() {
+      await openDB();
+      populateCategories();
+      showView('dashboard');
+    })();
+  </script>
+</body>
+</html>
